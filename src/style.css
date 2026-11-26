@@ -8205,3 +8205,20 @@ html:not([data-theme="dark"]) .youtubeGallery .referenceVisit {
     justify-content: flex-start;
   }
 }
+
+.serviceTag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  max-width: 58%;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: #0f2748;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}

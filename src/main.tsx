@@ -619,11 +619,8 @@ function HeroCopy() {
         SS railings, MS gates &amp; grills, safety doors, roof sheds, aluminium windows and glass work — strong structure, beautiful design.
       </p>
       <div className="heroActions">
-        <a className="referenceButton" href="/contact" onClick={() => trackClick("quote_hero")}>
-          REQUEST A QUOTE <ArrowRight size={13} />
-        </a>
-        <a className="referenceButton ghost" href="/projects" onClick={() => trackClick("work_hero")}>
-          SEE OUR WORK
+        <a className="referenceButton" href="/projects" onClick={() => trackClick("work_hero")}>
+          SEE OUR WORK <ArrowRight size={13} />
         </a>
         <a className="referenceButton ghost" href={WA_QUOTE} target="_blank" rel="noreferrer" onClick={() => trackClick("whatsapp_hero")}>
           WHATSAPP US
@@ -1240,6 +1237,7 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
         ) : (
           <ServiceIcon title={s.title} />
         )}
+        {n > 0 && <span className="serviceTag">{s.title}</span>}
         {n > 1 && (
           <>
             <button type="button" className="serviceArrow prev" onClick={() => go(-1)} aria-label={`Previous ${s.title} image`}>

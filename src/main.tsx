@@ -894,13 +894,6 @@ function About({ data }: { data: any }) {
     return () => clearInterval(t);
   }, [items.length, stripCfg.interval]);
   const duration = stripCfg.transition === "slow" ? "1.2s" : stripCfg.transition === "fast" ? "0.55s" : "0.85s";
-  const aboutText = String(
-    data.homepage?.about?.text ||
-      "Classic Steel builds SS railings, MS gates and grills, safety doors, roof sheds, aluminium windows and glass work for homes and businesses across Goa.",
-  )
-    .split(/\n{2,}/)
-    .map((s: string) => s.trim())
-    .filter(Boolean);
   return (
     <section className="referenceIntro" id="about">
       <div className="referenceWrap introGrid">
@@ -920,15 +913,7 @@ function About({ data }: { data: any }) {
           )}
         </div>
         <div className="introCopy">
-          <small>WHY CLASSIC STEEL</small>
-          <h2>
-            Strong structure,
-            <br />
-            <i>beautiful design.</i>
-          </h2>
-          {aboutText.map((p: string, idx: number) => (
-            <p key={idx}>{p}</p>
-          ))}
+          <h2>Why Classic Steel</h2>
           <ul className="featureList">
             <li>
               <Check size={16} /> <b>Custom work</b> — made as per your needs and your space.
@@ -976,38 +961,38 @@ const DEFAULT_RANGE = [
   {
     id: "r1",
     title: "SS Railing",
-    description: "Modern, durable and elegant stainless-steel railings for stairs, balconies and terraces.",
+    description: "Elegant steel railings built to last.",
     image_url: "",
   },
   {
     id: "r2",
     title: "MS Gate & Grill",
-    description: "Strong, secure and stylish gates and window grills.",
+    description: "Strong, secure gates and grills.",
     image_url: "",
   },
-  { id: "r3", title: "Safety Door", description: "Protection and peace of mind for your home.", image_url: "" },
+  { id: "r3", title: "Safety Door", description: "Protection, safety and peace of mind.", image_url: "" },
   {
     id: "r4",
     title: "Roof Shed",
-    description: "Weather-proof, long-lasting sheds for parking, terraces and courtyards.",
+    description: "Weather-proof sheds for any space.",
     image_url: "",
   },
   {
     id: "r5",
     title: "Aluminium Windows",
-    description: "Light, stylish and modern aluminium windows.",
+    description: "Light, stylish, modern windows.",
     image_url: "",
   },
   {
     id: "r6",
     title: "Glass Work",
-    description: "Clean look, premium finish — glass railings, partitions and more.",
+    description: "Clean look, premium glass finish.",
     image_url: "",
   },
   {
     id: "r7",
     title: "Fabrication",
-    description: "All types of fabrication — custom work as per your needs.",
+    description: "Custom fabrication to your needs.",
     image_url: "",
   },
 ];

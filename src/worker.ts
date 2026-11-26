@@ -2924,6 +2924,7 @@ const CLICK_ACTIONS = new Set([
   "whatsapp_band",
   "whatsapp_footer",
   "instagram_footer",
+  "work_hero",
   "facebook_footer",
   "quote_nav",
   "quote_hero",

@@ -42,6 +42,8 @@ import {
   Warehouse,
   Wrench,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -620,6 +622,9 @@ function HeroCopy() {
         <a className="referenceButton" href="/contact" onClick={() => trackClick("quote_hero")}>
           REQUEST A QUOTE <ArrowRight size={13} />
         </a>
+        <a className="referenceButton ghost" href="/projects" onClick={() => trackClick("work_hero")}>
+          SEE OUR WORK
+        </a>
         <a className="referenceButton ghost" href={WA_QUOTE} target="_blank" rel="noreferrer" onClick={() => trackClick("whatsapp_hero")}>
           WHATSAPP US
         </a>
@@ -1052,14 +1057,158 @@ function serviceSlides(s: any, photos: any[]) {
   }
   return list.slice(0, SERVICE_IMAGE_LIMIT);
 }
+function ServiceViewer({ title, images, start, onClose }: { title: string; images: string[]; start: number; onClose: () => void }) {
+  const [idx, setIdx] = useState(start);
+  const [z, setZ] = useState({ s: 1, x: 0, y: 0 });
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<{ d: number; s: number; x: number; y: number; px: number; py: number; moved: boolean } | null>(null);
+  const n = images.length;
+  const reset = () => setZ({ s: 1, x: 0, y: 0 });
+  const go = (d: number) => {
+    setIdx((i) => (i + d + n) % n);
+    reset();
+  };
+  const clampZoom = (s: number) => Math.min(5, Math.max(1, s));
+  const zoomTo = (s: number) => setZ((c) => (clampZoom(s) === 1 ? { s: 1, x: 0, y: 0 } : { ...c, s: clampZoom(s) }));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
+      else if (e.key === "+" || e.key === "=") setZ((c) => ({ ...c, s: clampZoom(c.s + 0.5) }));
+      else if (e.key === "-") zoomTo(z.s - 0.5);
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  });
+  const onPointerDown = (e: React.PointerEvent) => {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const a = [...pts.current.values()];
+    gesture.current = {
+      d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0,
+      s: z.s,
+      x: z.x,
+      y: z.y,
+      px: e.clientX,
+      py: e.clientY,
+      moved: false,
+    };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const g = gesture.current;
+    if (!g || !pts.current.has(e.pointerId)) return;
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const a = [...pts.current.values()];
+    if (a.length > 1 && g.d) {
+      const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      g.moved = true;
+      setZ((c) => ({ ...c, s: clampZoom(g.s * (d / g.d)) }));
+    } else if (z.s > 1) {
+      g.moved = true;
+      setZ((c) => ({ ...c, x: g.x + e.clientX - g.px, y: g.y + e.clientY - g.py }));
+    } else if (Math.abs(e.clientX - g.px) > 8) g.moved = true;
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const g = gesture.current;
+    pts.current.delete(e.pointerId);
+    if (g && pts.current.size === 0) {
+      const dx = e.clientX - g.px;
+      if (z.s === 1 && Math.abs(dx) > 50 && n > 1) go(dx < 0 ? 1 : -1);
+      else if (z.s <= 1.02) reset();
+      gesture.current = null;
+    }
+  };
+  return createPortal(
+    <div className="svcViewer" role="dialog" aria-modal="true" aria-label={`${title} photos`} onClick={onClose}>
+      <div className="svcViewerTop" onClick={(e) => e.stopPropagation()}>
+        <div>
+          <b>{title}</b>
+          <span>
+            {idx + 1} / {n}
+          </span>
+        </div>
+        <div className="svcViewerTools">
+          <button type="button" onClick={() => zoomTo(z.s - 0.5)} aria-label="Zoom out" disabled={z.s <= 1}>
+            <ZoomOut size={20} />
+          </button>
+          <button type="button" onClick={() => zoomTo(z.s + 0.5)} aria-label="Zoom in" disabled={z.s >= 5}>
+            <ZoomIn size={20} />
+          </button>
+          <button type="button" onClick={onClose} aria-label="Close">
+            <X size={22} />
+          </button>
+        </div>
+      </div>
+      <div
+        className="svcViewerStage"
+        onClick={(e) => e.stopPropagation()}
+        onWheel={(e) => setZ((c) => ({ ...c, s: clampZoom(c.s - e.deltaY * 0.0025) }))}
+      >
+        <div
+          className={`svcViewerPan${z.s > 1 ? " zoomed" : ""}`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={() => (z.s > 1 ? reset() : setZ({ s: 2.5, x: 0, y: 0 }))}
+        >
+          <img
+            src={images[idx]}
+            alt={`${title} ${idx + 1}`}
+            draggable={false}
+            style={{ transform: `translate(${z.x}px, ${z.y}px) scale(${z.s})` }}
+          />
+        </div>
+        {n > 1 && (
+          <>
+            <button type="button" className="svcViewerArrow prev" onClick={() => go(-1)} aria-label="Previous photo">
+              <ChevronLeft size={26} />
+            </button>
+            <button type="button" className="svcViewerArrow next" onClick={() => go(1)} aria-label="Next photo">
+              <ChevronRight size={26} />
+            </button>
+          </>
+        )}
+      </div>
+      {n > 1 && (
+        <div className="svcViewerThumbs" onClick={(e) => e.stopPropagation()}>
+          {images.map((src, k) => (
+            <button
+              type="button"
+              key={src + k}
+              className={k === idx ? "active" : ""}
+              onClick={() => {
+                setIdx(k);
+                reset();
+              }}
+              aria-label={`Photo ${k + 1}`}
+            >
+              <img src={src} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="svcViewerHint" onClick={(e) => e.stopPropagation()}>
+        Pinch, scroll or double-tap to zoom · drag to move · swipe to change photo
+      </p>
+    </div>,
+    document.body,
+  );
+}
 function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: number }) {
   const slides = serviceSlides(s, photos);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [viewer, setViewer] = useState(false);
   const touchX = useRef<number | null>(null);
   const n = slides.length;
   useEffect(() => {
-    if (n < 2 || paused) return;
+    if (n < 2 || paused || viewer) return;
     let t: any;
     // Stagger the cards so they don't all change at the same moment.
     const start = setTimeout(
@@ -1073,12 +1222,15 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
       clearTimeout(start);
       clearInterval(t);
     };
-  }, [n, paused, offset]);
+  }, [n, paused, viewer, offset]);
   const go = (d: number) => setI((x) => (x + d + n) % n);
   return (
     <article onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div
-        className="serviceMedia"
+        className={`serviceMedia${n ? " canOpen" : ""}`}
+        onClick={(e) => {
+          if (n && !(e.target as HTMLElement).closest("button")) setViewer(true);
+        }}
         onTouchStart={(e) => {
           touchX.current = e.touches[0].clientX;
           setPaused(true);
@@ -1122,10 +1274,18 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
       <div>
         <h3>{s.title}</h3>
         <p>{s.description}</p>
-        <a className="referenceButton dark serviceBtn" href={`/contact?service=${encodeURIComponent(s.title)}`}>
-          GET A QUOTE <ArrowRight size={13} />
-        </a>
+        <div className="serviceBtns">
+          {n > 0 && (
+            <button type="button" className="referenceButton ghost serviceBtn" onClick={() => setViewer(true)}>
+              VIEW PHOTOS{n > 1 ? ` (${n})` : ""}
+            </button>
+          )}
+          <a className="referenceButton dark serviceBtn" href={`/contact?service=${encodeURIComponent(s.title)}`}>
+            GET A QUOTE <ArrowRight size={13} />
+          </a>
+        </div>
       </div>
+      {viewer && <ServiceViewer title={s.title} images={slides} start={i} onClose={() => setViewer(false)} />}
     </article>
   );
 }

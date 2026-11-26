@@ -1,79 +1,93 @@
 # Classic Steel — website
 
-Website and private admin panel for Classic Steel (Panzorconi, Cuncolim, Goa), running on Cloudflare Workers with D1 (database) and R2 (photo and video storage).
+Website and private admin panel for **Classic Steel — SS Railing & MS Fabrication** (Panzorconi, Cuncolim, Goa). Runs on Cloudflare Workers with D1 (database) and R2 (photo and video storage). Front end: React + Vite. Back end: a Hono Worker.
+
+> **Never commit secrets.** `.dev.vars` must stay in `.gitignore`. Real keys live only in Cloudflare (`wrangler secret put`). Keep this repository **private**.
 
 ## What's included
 
-**Public site** (cream / off-white theme, with an optional dark-mode toggle)
-- **Home:** hero slideshow, "Why Classic Steel", the product range (categories), a curated project gallery, the video carousel, testimonials and a quote band.
-- **Projects** (`/projects`): every published photo, with category filters and a full-screen lightbox. Photos posted together can be stacked into one tile.
-- **Contact** (`/contact`): the Classic Steel enquiry form, which opens WhatsApp with the customer's details already filled in. The page also lists all three phone numbers and the Google Maps location.
-- **Video carousel:** swipe to change video, tap to play or pause, with a progress bar. Every video plays from the site's own storage. None of them are embeds.
-- **Also on every page:** a WhatsApp chat bubble, a back-to-top button, seasonal festival banners (Diwali, Christmas, New Year, etc.) and SEO metadata.
+**Public site** (cream theme, optional dark mode)
+- **Home:** hero, services, project gallery, video carousel, testimonials, quote band.
+- **Services:** managed from the admin panel. Adding a service also adds it to the contact form automatically.
+- **Projects** (`/projects`): a **Videos | Photos** toggle (SS Railing is the default category), with a full-screen lightbox. Saved crops are respected.
+- **Contact** (`/contact`): the enquiry form opens WhatsApp with the customer's details filled in.
+- **Videos:** play from the site's own storage (no embeds). Muted by default; each video has a Sound toggle when the admin allows it.
+- **Footer:** WhatsApp, Instagram and Facebook links, and a `/privacy` page.
 
-**Admin** (`/admin`)
-- **Dashboard:** visitors, devices, storage use and an activity log.
-- **Projects & Curation:** upload photos (they're converted to WebP in the browser), score images automatically without AI, approve or publish, stack photos into one tile, set the focal point and crop for desktop and mobile, and resolve unmatched hashtags.
-- **Homepage:** choose the hero photos, the About strip photos and text, and the gallery layout.
-- **Festivals:** set the dates for movable festivals.
-- **Categories:** Windows, Sliding, Doors, Wood-finish and Large openings. Each category has a description, an image and the Instagram hashtags that map to it.
-- **Videos:**
-  - **Manual upload:** MP4, MOV or WebM, up to 75 MB each after automatic compression, with an upload progress bar. A cover image is captured from the video automatically.
-  - **Instagram:** syncing **downloads both photos and videos** (Reels, video posts and videos inside carousels) into R2, so they keep playing even if the Instagram link changes. Any download still queued finishes in the background through the twice-daily scheduled job.
-  - **Managing videos:** reorder, rename, hide or show, and delete. Deleting a video also removes its file. Deleted Instagram videos aren't downloaded again unless you click "Restore deleted".
-- **Testimonials:** add real customer reviews by hand.
-- **Admins:** invite other admins by email. The owner can transfer ownership.
-
-Removed from the original platform: Careers, the photography contact form and its message inbox, YouTube, and Google Reviews.
-
-### Starter content
-Migration `0038_seed_capital_upvc_content.sql` adds the 32 existing project photos and 15 project videos. These are bundled as static files under `public/projects`, `public/videos` and `public/posters`, so the site looks complete the first time you deploy it. You can hide, edit or delete any of them from the admin panel.
+**Admin** (`/admin`, only on the host named in `ADMIN_HOST`)
+- **Dashboard:** visitors, devices, storage and an activity log.
+- **Projects & Curation:** upload photos, approve or publish, set crops, resolve unmatched hashtags.
+- **Services:** edit text and image, hide or show individual project photos per service, drag to reorder (plus a "Top" button).
+- **Videos:** upload (up to 75 MB each), sync from Instagram, drag to reorder, rename, hide, set sound on/off, delete.
+- **Testimonials**, **Homepage**, **Festivals**.
+- **Admins:** invite admins by email (up to 5). Ownership can be transferred from the same page (see below).
 
 ## Deploy (Cloudflare)
 
-1. Install Node.js 20 or later, then run `npm install`.
-2. Create the database and storage bucket:
+1. Install Node.js 20 or later, then `npm install`.
+2. Create the database and bucket (once), and copy the D1 `database_id` into `wrangler.toml`:
    ```bash
-   npx wrangler d1 create capital-upvc-db        # copy the database_id into wrangler.toml
-   npx wrangler r2 bucket create capital-upvc-media
+   npx wrangler d1 create classic-steel-db
+   npx wrangler r2 bucket create classic-steel-media
    ```
-3. Set the secrets:
+3. Set the secrets (each command asks for the value; never paste them anywhere else):
    ```bash
    npx wrangler secret put SESSION_SECRET         # long random string
    npx wrangler secret put TOKEN_ENCRYPTION_KEY   # a different long random string
-   npx wrangler secret put RESEND_API_KEY         # for the admin setup / invite emails
+   npx wrangler secret put RESEND_API_KEY
    npx wrangler secret put INSTAGRAM_APP_SECRET
-   npx wrangler secret put ADMIN_OWNER_EMAIL      # the email that may create the first Owner account
+   npx wrangler secret put ADMIN_OWNER_EMAIL      # email allowed to create the first Owner
    ```
-4. In `wrangler.toml`, fill in the following:
-   - `ADMIN_HOST`: the hostname where you'll open `/admin`. To start, this can be your `*.workers.dev` hostname or the main domain. **The admin panel and its APIs return 404 until this is set.**
-   - `RESEND_FROM_EMAIL`: for example, `Classic Steel <admin@yourdomain.com>`, using a domain verified in Resend.
-   - `INSTAGRAM_APP_ID` and `INSTAGRAM_REDIRECT_URI`: the redirect URI is `https://<ADMIN_HOST>/api/instagram/callback`.
-   - `STORAGE_LIMIT_GB`: optional. The limit is 5 GB of photos plus videos (hard maximum; you can set it lower).
-5. Apply the migrations and deploy:
+   A name can be a **Secret** or a plain **Variable**, not both. If the dashboard already has a plain variable with the same name, delete it first.
+4. Fill in `[vars]` in `wrangler.toml`:
+   - `ADMIN_HOST`: the exact host where `/admin` opens, e.g. `classicsteelfabrication.in`. Admin and login routes return 404 on any other host.
+   - `INSTAGRAM_APP_ID`, `INSTAGRAM_CONFIG_ID`, `INSTAGRAM_REDIRECT_URI` (`https://<ADMIN_HOST>/api/instagram/callback`).
+   - `RESEND_FROM_EMAIL`, e.g. `Classic Steel <no-reply@classicsteelfabrication.in>`, on a domain verified in Resend.
+   - `SITE_NAME`, `PHONE`, `MAPS_URL`, `STORAGE_LIMIT_GB` (default cap 5 GB).
+   - Dashboard variables win over the file (`keep_vars = true`), so check **Worker → Settings → Variables and Secrets** after changing the file.
+5. Apply migrations and deploy:
    ```bash
    npm run db:migrate
    npm run deploy
    ```
+   Pushing to GitHub also deploys automatically (Workers Builds). Run `db:migrate` yourself whenever a new file appears in `migrations/`.
 6. Open `https://<ADMIN_HOST>/admin/setup` and verify the owner email to create the Owner account.
-7. Connect Instagram. In **Projects & Curation**, click **Create client link** and open that link while logged in to the Classic Steel Instagram account. Then click **Sync now** in the **Videos** tab.
 
-Optional: once the domain is live, set `PUBLIC_HOST` and `ADMIN_HOST_FRONTEND` at the bottom of `src/main.tsx` to split the public site and the admin onto separate hostnames (for example, `capitalupvc.com` and `admin.capitalupvc.com`).
+## Custom domain
 
-## Instagram hashtags → categories
-When a post is synced, the hashtags in its caption are matched against each category's hashtag list. Example: `#slidingwindow` → **Sliding**.
-- **Exactly one category matches:** the photo is published automatically under that category.
-- **No match, or more than one:** the photo waits in **Pending** for you to approve.
+1. Add the domain to Cloudflare and change the registrar's nameservers to Cloudflare's. Wait until it shows **Active**.
+2. Worker → **Domains & Routes** → **Add Domain** for the apex and `www`. DNS records are created automatically; delete old registrar records first if there's a conflict.
+3. Update `ADMIN_HOST` and `INSTAGRAM_REDIRECT_URI` (file and dashboard), then redeploy.
+4. Update Meta: Valid OAuth Redirect URI, App domains, Privacy Policy and data-deletion URL (`https://<domain>/privacy`).
+5. `workers_dev = false` in `wrangler.toml` turns the old `*.workers.dev` address off.
 
-Instagram videos always appear in the carousel as soon as they've been downloaded. You can hide any of them from the Videos tab.
+## Email (Resend)
+
+Verify the domain in Resend (the Cloudflare option adds the DNS records), create a sending API key, store it with `wrangler secret put RESEND_API_KEY`, and set `RESEND_FROM_EMAIL`. If an email can't be sent, the admin panel copies the invite/handover link so you can send it yourself.
+
+## Instagram
+
+Uses Meta **Instagram API with Facebook Login for Business** (unified login). It is selected when `INSTAGRAM_CONFIG_ID` is set.
+
+1. In the admin panel, create a **client link** and send it to the account owner. They open it while logged in to the Classic Steel Instagram account and approve. The developer never needs the client's login.
+2. Click **Sync now**. Photos and videos are downloaded into R2 (twice daily on a schedule, and on demand).
+3. The Instagram account must be a Business or Creator account, and added as a tester while the Meta app is in Development mode. Switch the app to **Live** for reliability.
+4. Instagram withholds the file for videos with licensed music or when reel downloads are off. Those show an explicit message; upload the original file instead.
+
+## Transferring ownership
+
+**Admins** page, two options. Both ask you to type `confirm` before anything happens, and the server checks it too.
+- **Hand over ownership:** enter the new person's email. They accept by email and set a password. They become the Owner and you automatically become an Admin. Nothing changes until they accept.
+- **Make Owner:** promote an existing admin. They get an email, and you become an Admin immediately.
 
 ## Limits worth knowing
-- **Videos:** 75 MB maximum each (manual uploads and Instagram downloads), enforced by the server. Videos are compressed in the browser first, so most phone videos fit; for larger files, trim or compress the video on your phone before uploading.
-- **Instagram videos:** downloaded in the background, a few per request. If one fails, it's retried up to 5 times (use **Retry downloads** to reset the count).
-- **Business anniversary banner:** off by default. To turn it on, set `ANNIVERSARY` near `FESTIVAL_COPY` in `src/worker.ts`.
+- **Videos:** 75 MB maximum each (compressed in the browser first).
+- **Storage:** `STORAGE_LIMIT_GB`, 5 GB by default.
+- **Admins:** 5 accounts maximum, including pending invitations.
+- Free-tier Cloudflare limits apply (Workers requests, D1 reads and writes, R2 storage).
 
 ## Local development
 ```bash
-cp .dev.vars.example .dev.vars   # then edit
-npm run dev                       # applies local D1 migrations, then starts Vite + the Worker
+cp .dev.vars.example .dev.vars   # then edit; never commit this file
+npm run dev
 ```

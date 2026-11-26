@@ -1238,6 +1238,21 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
           <ServiceIcon title={s.title} />
         )}
         {n > 0 && <span className="serviceTag">{s.title}</span>}
+        {n > 0 && (
+          <div className="serviceInfo" aria-hidden="true">
+            {n > 1 && (
+              <span className="serviceDotsRow">
+                {slides.map((_, k) => (
+                  <i key={k} className={k === i ? "active" : ""} />
+                ))}
+                <b>
+                  {i + 1}/{n}
+                </b>
+              </span>
+            )}
+            <small>Tap photo to expand &amp; zoom</small>
+          </div>
+        )}
         {n > 1 && (
           <>
             <button type="button" className="serviceArrow prev" onClick={() => go(-1)} aria-label={`Previous ${s.title} image`}>
@@ -1246,11 +1261,6 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
             <button type="button" className="serviceArrow next" onClick={() => go(1)} aria-label={`Next ${s.title} image`}>
               <ChevronRight size={18} />
             </button>
-            <span className="serviceDots" aria-hidden="true">
-              {slides.map((_, k) => (
-                <i key={k} className={k === i ? "active" : ""} />
-              ))}
-            </span>
           </>
         )}
       </div>
@@ -1258,11 +1268,6 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
         <h3>{s.title}</h3>
         <p>{s.description}</p>
         <div className="serviceBtns">
-          {n > 0 && (
-            <button type="button" className="referenceButton ghost serviceBtn" onClick={() => setViewer(true)}>
-              VIEW PHOTOS{n > 1 ? ` (${n})` : ""}
-            </button>
-          )}
           <a className="referenceButton dark serviceBtn" href={`/contact?service=${encodeURIComponent(s.title)}`}>
             GET A QUOTE <ArrowRight size={13} />
           </a>
@@ -1389,8 +1394,8 @@ function VideoGallery({ data }: { data: any }) {
             <p>Swipe to change video. Tap the video to play or pause.</p>
           </div>
           {ig && (
-            <a className="referenceVisit" href={ig} target="_blank" rel="noreferrer">
-              <Instagram size={15} /> Follow on Instagram <ArrowRight size={14} />
+            <a className="igFollowBtn" href={ig} target="_blank" rel="noreferrer">
+              <Instagram size={17} /> FOLLOW ON INSTAGRAM <ArrowRight size={14} />
             </a>
           )}
         </div>

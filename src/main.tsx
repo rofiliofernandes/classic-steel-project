@@ -1039,8 +1039,25 @@ function serviceSlides(s: any, photos: any[]) {
   }
   return list.slice(0, SERVICE_IMAGE_LIMIT);
 }
-function ServiceViewer({ title, images, start, onClose }: { title: string; images: string[]; start: number; onClose: () => void }) {
+function ServiceViewer({
+  title,
+  images,
+  start,
+  onClose,
+  captions,
+  onIndex,
+}: {
+  title: string;
+  images: string[];
+  start: number;
+  onClose: () => void;
+  captions?: string[];
+  onIndex?: (i: number) => void;
+}) {
   const [idx, setIdx] = useState(start);
+  useEffect(() => {
+    onIndex?.(idx);
+  }, [idx]);
   const [z, setZ] = useState({ s: 1, x: 0, y: 0 });
   const pts = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ d: number; s: number; x: number; y: number; px: number; py: number; moved: boolean } | null>(null);
@@ -1109,7 +1126,7 @@ function ServiceViewer({ title, images, start, onClose }: { title: string; image
     <div className="svcViewer" role="dialog" aria-modal="true" aria-label={`${title} photos`} onClick={onClose}>
       <div className="svcViewerTop" onClick={(e) => e.stopPropagation()}>
         <div>
-          <b>{title}</b>
+          <b>{captions?.[idx] || title}</b>
           <span>
             {idx + 1} / {n}
           </span>
@@ -1770,7 +1787,7 @@ function Home() {
 
 function ProjectPhotoViewer({ photos }: { photos: any[] }) {
   const [active, setActive] = useState(0);
-  const [zoom, setZoom] = useState<any>(null);
+  const [zoom, setZoom] = useState(false);
   const touchX = useRef<number | null>(null);
   const thumbsRef = useRef<HTMLDivElement>(null);
   const n = photos.length;
@@ -1811,7 +1828,7 @@ function ProjectPhotoViewer({ photos }: { photos: any[] }) {
       >
         <img className="projectVideoBackdrop" src={p.image_url} alt="" aria-hidden="true" />
         {hasCrop(p) ? (
-          <div key={p.id} className="croppedFrame projectPhotoMain" onClick={() => setZoom(p)}>
+          <div key={p.id} className="croppedFrame projectPhotoMain" onClick={() => setZoom(true)}>
             <SmartCropStatic photo={p} alt={p.caption || p.category || "Classic Steel project"} />
           </div>
         ) : (
@@ -1820,7 +1837,7 @@ function ProjectPhotoViewer({ photos }: { photos: any[] }) {
             className="projectPhotoMain"
             src={p.image_url}
             alt={p.caption || p.category || "Classic Steel project"}
-            onClick={() => setZoom(p)}
+            onClick={() => setZoom(true)}
           />
         )}
         {n > 1 && (
@@ -1838,7 +1855,7 @@ function ProjectPhotoViewer({ photos }: { photos: any[] }) {
         <b>{p.caption || p.category || "Project photo"}</b>
         <span>
           Photo {Math.min(active, n - 1) + 1} of {n}
-          {n > 1 ? " · swipe or use the arrows · tap to enlarge" : " · tap to enlarge"}
+          {n > 1 ? " · swipe or use the arrows · tap to enlarge and zoom" : " · tap to enlarge and zoom"}
         </span>
       </div>
       {n > 1 && (
@@ -1856,7 +1873,16 @@ function ProjectPhotoViewer({ photos }: { photos: any[] }) {
           ))}
         </div>
       )}
-      {zoom && <Lightbox photo={zoom} onClose={() => setZoom(null)} />}
+      {zoom && (
+        <ServiceViewer
+          title="Classic Steel projects"
+          images={photos.map((x) => x.image_url)}
+          captions={photos.map((x) => x.caption || x.category || "Project photo")}
+          start={Math.min(active, n - 1)}
+          onIndex={setActive}
+          onClose={() => setZoom(false)}
+        />
+      )}
     </section>
   );
 }

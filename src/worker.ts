@@ -43,6 +43,7 @@ type Env = {
   GEO_LAT?: string;
   GEO_LNG?: string;
   OPENING_HOURS?: string;
+  SAME_AS?: string;
 };
 const app = new Hono<{ Bindings: Env }>();
 function hostMatchesConfiguredAdmin(c: any) {
@@ -3045,7 +3046,13 @@ function businessLd(c: any, origin: string, services: any[], igUser: string) {
   if (isFinite(lat) && isFinite(lng)) ld.geo = { "@type": "GeoCoordinates", latitude: lat, longitude: lng };
   const hours = String(c.env.OPENING_HOURS || "").trim();
   if (hours) ld.openingHours = hours.split(/\s*;\s*/).filter(Boolean);
-  if (igUser) ld.sameAs = [`https://www.instagram.com/${igUser}/`];
+  const same = [
+    igUser ? `https://www.instagram.com/${igUser}/` : "",
+    ...String(c.env.SAME_AS || "")
+      .split(/[\s,;]+/)
+      .filter((u) => /^https?:\/\//.test(u)),
+  ].filter(Boolean);
+  if (same.length) ld.sameAs = Array.from(new Set(same));
   if (services.length)
     ld.hasOfferCatalog = {
       "@type": "OfferCatalog",

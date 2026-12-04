@@ -48,11 +48,15 @@ import {
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./style.css";
-import { AREAS, serviceAlt, serviceCopy, serviceGallery, serviceMetaDescription, serviceSlug, serviceTitleTag } from "./seo";
+import { AREAS, displayTitle, serviceAlt, serviceCopy, serviceGallery, serviceMetaDescription, serviceSlug, serviceTitleTag } from "./seo";
 gsap.registerPlugin(ScrollTrigger);
 
 const BRAND = "Classic Steel";
 const PHONES = ["8449243465"];
+function workAlt(p: any) {
+  const cat = String(p?.category || p?.occasion || "").trim();
+  return cat && cat !== "Other" ? serviceAlt(cat) : "Steel railing, gate and grill work by Classic Steel in Cuncolim, Goa";
+}
 const STREET_LINE = "Panzorconi, Cuncolim, Goa 403703";
 const WA = "https://wa.me/918449243465";
 const WA_QUOTE_TEXT = "Hello Classic Steel, I would like a quote.";
@@ -492,12 +496,7 @@ function GalleryTile({
       }}
     >
       {images.map((p: any, i: number) => (
-        <SmartCrop
-          key={p.id || i}
-          photo={p}
-          alt={p.caption || "Classic Steel project"}
-          className={`galleryTileImg${i === idx ? " active" : ""}`}
-        />
+        <SmartCrop key={p.id || i} photo={p} alt={workAlt(p)} className={`galleryTileImg${i === idx ? " active" : ""}`} />
       ))}
       {multi && isOpen && (
         <span className="galleryTileCount">
@@ -569,10 +568,10 @@ function Lightbox({ photo, onClose }: { photo: any; onClose: () => void }) {
       <figure onClick={(e) => e.stopPropagation()}>
         {hasCrop(photo) ? (
           <div className="croppedFrame lightboxCrop">
-            <SmartCropStatic photo={photo} alt={photo.caption || "Classic Steel project"} />
+            <SmartCropStatic photo={photo} alt={workAlt(photo)} />
           </div>
         ) : (
-          <img src={photo.image_url || photo.image} alt={photo.caption || "Classic Steel project"} />
+          <img src={photo.image_url || photo.image} alt={workAlt(photo)} />
         )}
         {(photo.caption || photo.category) && (
           <figcaption>
@@ -692,7 +691,7 @@ function Hero({ data }: { data: any }) {
       <section className="referenceHero heroScrollPin" ref={pinRef as any}>
         <div className="heroScrollLayers">
           <div className="heroScrollLayer" style={{ zIndex: 0 }}>
-            <SmartCrop photo={base} alt="Classic Steel work" eager hero className="heroScrollImg" />
+            <SmartCrop photo={base} alt={workAlt(base)} eager hero className="heroScrollImg" />
           </div>
           {maskedLayers.map((p: any, idx: number) => (
             <div
@@ -703,7 +702,7 @@ function Hero({ data }: { data: any }) {
                 layerRefs.current[idx] = el;
               }}
             >
-              <SmartCrop photo={p} alt="Classic Steel work" eager={idx === 0} hero className="heroScrollImg" />
+              <SmartCrop photo={p} alt={workAlt(p)} eager={idx === 0} hero className="heroScrollImg" />
             </div>
           ))}
         </div>
@@ -731,7 +730,7 @@ function Hero({ data }: { data: any }) {
           <SmartCrop
             key={p.image_url + n}
             photo={p}
-            alt="Classic Steel work"
+            alt={workAlt(p)}
             eager={n === 0}
             hero
             className={`heroSlide ${n === i ? "active" : ""}`}
@@ -823,14 +822,14 @@ function RevealImage({
   if (mode === "curtain")
     return (
       <div className="introReveal introReveal-curtain" style={{ "--reveal-duration": duration } as any}>
-        <SmartCrop photo={photo} alt="Classic Steel work" className="introRevealImg introRevealCurtainImg" />
+        <SmartCrop photo={photo} alt={workAlt(photo)} className="introRevealImg introRevealCurtainImg" />
         <div className="introRevealCurtainPanel" />
       </div>
     );
   if (mode === "sweep")
     return (
       <div className="introReveal introReveal-sweep" style={{ "--reveal-duration": duration } as any}>
-        <SmartCrop photo={photo} alt="Classic Steel work" className="introRevealImg introRevealSweepImg" />
+        <SmartCrop photo={photo} alt={workAlt(photo)} className="introRevealImg introRevealSweepImg" />
         <div className="introRevealSweepBar" />
       </div>
     );
@@ -862,7 +861,7 @@ function RevealImage({
     );
   return (
     <div className="introReveal introReveal-slice" style={{ "--reveal-duration": duration } as any}>
-      <SmartCrop photo={photo} alt="Classic Steel work" className="introRevealImg" />
+      <SmartCrop photo={photo} alt={workAlt(photo)} className="introRevealImg" />
       <div className="introRevealSlices">
         <span />
         <span />
@@ -904,7 +903,7 @@ function About({ data }: { data: any }) {
               <SmartCrop
                 key={(p.id || p.image_url) + n}
                 photo={p}
-                alt={p.caption || "Classic Steel work"}
+                alt={workAlt(p)}
                 className={`introImageSlide${n === i ? " active" : ""}`}
                 style={{ transitionDuration: duration }}
               />
@@ -1256,7 +1255,7 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
         ) : (
           <ServiceIcon title={s.title} />
         )}
-        {n > 0 && <span className="serviceTag">{s.title}</span>}
+        {n > 0 && <span className="serviceTag">{displayTitle(s.title)}</span>}
         {n > 0 && (
           <div className="serviceInfo" aria-hidden="true">
             {n > 1 && (
@@ -1286,7 +1285,7 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
       <div>
         <h3>
           <a href={`/services/${serviceSlug(s.title)}`} className="serviceTitleLink">
-            {s.title}
+            {displayTitle(s.title)}
           </a>
         </h3>
         <p>{s.description}</p>
@@ -1296,7 +1295,7 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
           </a>
         </div>
       </div>
-      {viewer && <ServiceViewer title={s.title} images={slides} start={i} onClose={() => setViewer(false)} />}
+      {viewer && <ServiceViewer title={displayTitle(s.title)} images={slides} start={i} onClose={() => setViewer(false)} />}
     </article>
   );
 }
@@ -1835,16 +1834,10 @@ function ProjectPhotoViewer({ photos }: { photos: any[] }) {
         <img className="projectVideoBackdrop" src={p.image_url} alt="" aria-hidden="true" />
         {hasCrop(p) ? (
           <div key={p.id} className="croppedFrame projectPhotoMain" onClick={() => setZoom(true)}>
-            <SmartCropStatic photo={p} alt={p.caption || p.category || "Classic Steel project"} />
+            <SmartCropStatic photo={p} alt={workAlt(p)} />
           </div>
         ) : (
-          <img
-            key={p.id}
-            className="projectPhotoMain"
-            src={p.image_url}
-            alt={p.caption || p.category || "Classic Steel project"}
-            onClick={() => setZoom(true)}
-          />
+          <img key={p.id} className="projectPhotoMain" src={p.image_url} alt={workAlt(p)} onClick={() => setZoom(true)} />
         )}
         {n > 1 && (
           <>
@@ -2135,6 +2128,20 @@ function ContactPage() {
               <span>Phone / WhatsApp</span>
               <a href={WA} target="_blank" rel="noreferrer" onClick={() => trackClick("whatsapp_contact_card")}>
                 {formatPhone(PHONES[0])}
+              </a>
+            </div>
+            <div className="upvcContactBtns">
+              <a
+                className="referenceButton dark"
+                href={WA}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => trackClick("whatsapp_contact_card")}
+              >
+                WHATSAPP US <ArrowRight size={13} />
+              </a>
+              <a className="referenceButton ghost dark" href={phoneLink(PHONES[0])} onClick={() => trackClick("call_click")}>
+                CALL {formatPhone(PHONES[0])}
               </a>
             </div>
             {PHONES.slice(1).map((p) => (
@@ -6844,7 +6851,7 @@ function ServicePage({ slug }: { slug: string }) {
           <>
             <section className="galleryPageHead">
               <p className="serviceCrumb">
-                <a href="/">Home</a> &rsaquo; {title}
+                <a href="/">Home</a> &rsaquo; {displayTitle(title)}
               </p>
               <h1>{copy.h1}</h1>
               <p>{copy.intro}</p>
@@ -6900,14 +6907,14 @@ function ServicePage({ slug }: { slug: string }) {
                   <p className="serviceOthers">
                     {others.map((x: any) => (
                       <a key={x.id} href={`/services/${serviceSlug(x.title)}`}>
-                        {x.title}
+                        {displayTitle(x.title)}
                       </a>
                     ))}
                   </p>
                 </>
               )}
             </section>
-            {view !== null && <ServiceViewer title={title} images={slides} start={view} onClose={() => setView(null)} />}
+            {view !== null && <ServiceViewer title={displayTitle(title)} images={slides} start={view} onClose={() => setView(null)} />}
           </>
         )}
       </main>

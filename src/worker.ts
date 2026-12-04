@@ -8,6 +8,7 @@ import {
   REGION,
   STREET,
   TAGLINE,
+  displayTitle,
   serviceAlt,
   serviceCopy,
   serviceGallery,
@@ -3045,7 +3046,7 @@ function businessLd(c: any, origin: string, services: any[], igUser: string) {
       name: `${BRAND} services`,
       itemListElement: services.map((x) => ({
         "@type": "Offer",
-        itemOffered: { "@type": "Service", name: x.title, url: `${origin}/services/${serviceSlug(x.title)}` },
+        itemOffered: { "@type": "Service", name: displayTitle(x.title), url: `${origin}/services/${serviceSlug(x.title)}` },
       })),
     };
   return ld;
@@ -3053,9 +3054,9 @@ function businessLd(c: any, origin: string, services: any[], igUser: string) {
 function contactBlock(c: any) {
   const ph = phoneShow(String(c.env.PHONE || ""));
   const tel = String(c.env.PHONE || "").replace(/\D/g, "");
-  return `<h2>Visit or contact ${escH(BRAND)}</h2><address>${escH(BRAND)}, ${escH(STREET)}, ${escH(LOCALITY)}, ${escH(REGION)} ${escH(POSTAL)}<br>Phone / WhatsApp: <a href="tel:+91${escH(tel)}">${escH(ph)}</a>${
+  return `<h2>Visit or contact ${escH(BRAND)}</h2><address>${escH(BRAND)}, ${escH(STREET)}, ${escH(LOCALITY)}, ${escH(REGION)} ${escH(POSTAL)}<br>Phone: <a href="tel:+91${escH(tel)}">${escH(ph)}</a><br>WhatsApp: <a href="https://wa.me/91${escH(tel)}">Chat with us on WhatsApp</a>${
     c.env.OPENING_HOURS ? `<br>Hours: ${escH(String(c.env.OPENING_HOURS).replace(/;/g, ", "))}` : ""
-  }${c.env.MAPS_URL ? `<br><a href="${escH(c.env.MAPS_URL)}">View on Google Maps</a>` : ""}</address><p>We serve ${escH(AREAS.join(", "))} and nearby parts of South Goa.</p>`;
+  }${c.env.MAPS_URL ? `<br><a href="${escH(c.env.MAPS_URL)}">View on Google Maps</a>` : ""}</address><iframe title="${escH(BRAND)} location, ${escH(LOCALITY)}, ${escH(REGION)}" src="https://www.google.com/maps?q=${encodeURIComponent(`${STREET}, ${LOCALITY}, ${REGION} ${POSTAL}`)}&amp;output=embed" width="100%" height="260" style="border:0" loading="lazy"></iframe><p>We serve ${escH(AREAS.join(", "))} and nearby parts of South Goa.</p>`;
 }
 function navHtml() {
   return `<nav><a href="/">Home</a> | <a href="/#services">Services</a> | <a href="/projects">Projects</a> | <a href="/contact">Contact</a></nav>`;
@@ -3067,10 +3068,18 @@ async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | nu
   const biz = businessLd(c, origin, services, ig);
   const wrap = (inner: string) =>
     `<div id="seo-prerender" style="font-family:system-ui,sans-serif;max-width:960px;margin:0 auto;padding:24px;line-height:1.55;color:#1b1f23">${navHtml()}<main>${inner}</main></div>`;
+  const svcThumbs = services
+    .map((x) => {
+      const u = serviceGallery(x, photos)[0];
+      return u
+        ? `<a href="/services/${escH(serviceSlug(x.title))}"><img src="${escH(u)}" alt="${escH(serviceAlt(x.title, 1))}" width="240" loading="lazy"></a>`
+        : "";
+    })
+    .join("");
   const svcList = services
     .map(
       (x) =>
-        `<li><a href="/services/${escH(serviceSlug(x.title))}"><b>${escH(x.title)}</b></a>${x.description ? " &mdash; " + escH(x.description) : ""}</li>`,
+        `<li><a href="/services/${escH(serviceSlug(x.title))}"><b>${escH(displayTitle(x.title))}</b></a>${x.description ? " &mdash; " + escH(x.description) : ""}</li>`,
     )
     .join("");
   if (kind === "home")
@@ -3080,7 +3089,7 @@ async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | nu
       path: "/",
       ld: [biz],
       body: wrap(
-        `<h1>Steel Railing, Gate &amp; Grill Work in ${escH(LOCALITY)}, ${escH(REGION)}</h1><p>${escH(BRAND)} (SS railing &amp; MS fabrication) makes steel railings for stairs and balconies, main gates, window grills, safety doors, roof sheds, windows and glass work for homes and businesses across Goa. Looking for a welder or fabrication work near ${escH(AREAS.join(", "))}? Every job is custom work, made to suit your space and your needs.</p><h2>Our services</h2><ul>${svcList}</ul>${contactBlock(c)}`,
+        `<h1>Steel Railing, Gate &amp; Grill Work in ${escH(LOCALITY)}, ${escH(REGION)}</h1><p>${escH(BRAND)} (SS railing &amp; MS fabrication) makes steel railings for stairs and balconies, main gates, window grills, safety doors, roof sheds, windows and glass work for homes and businesses across Goa. Looking for a welder or fabrication work near ${escH(AREAS.join(", "))}? Every job is custom work, made to suit your space and your needs.</p><h2>Our services</h2><ul>${svcList}</ul><div>${svcThumbs}</div>${contactBlock(c)}`,
       ),
     };
   if (kind === "contact")
@@ -3144,7 +3153,7 @@ async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | nu
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: origin + "/" },
-          { "@type": "ListItem", position: 2, name: title, item: origin + path },
+          { "@type": "ListItem", position: 2, name: displayTitle(title), item: origin + path },
         ],
       },
       {
@@ -3159,7 +3168,7 @@ async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | nu
       path,
       ld,
       body: wrap(
-        `<p><a href="/">Home</a> &rsaquo; ${escH(title)}</p><h1>${escH(copy.h1)}</h1><p>${escH(copy.intro)}</p><p>${escH(copy.trade)}</p>${imgs
+        `<p><a href="/">Home</a> &rsaquo; ${escH(displayTitle(title))}</p><h1>${escH(copy.h1)}</h1><p>${escH(copy.intro)}</p><p>${escH(copy.trade)}</p>${imgs
           .slice(0, 8)
           .map((u, i) => `<img src="${escH(u)}" alt="${escH(serviceAlt(title, i + 1))}" width="320" loading="lazy">`)
           .join(

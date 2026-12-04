@@ -204,3 +204,19 @@ export function serviceMetaDescription(title: string, description?: string) {
   const lead = c ? c.intro : `${title} in ${PLACES} by ${BRAND}.`;
   return `${lead} Call or WhatsApp for a quote.`.replace(/\s+/g, " ").slice(0, 300);
 }
+
+// The words shown on the site for each service (the admin keeps the original names, which photos are filed under).
+const DISPLAY: Record<string, string> = {
+  "ss-railing": "Steel Railings",
+  "ms-gate-and-grill": "Gates & Window Grills",
+  "safety-door": "Safety & Grill Doors",
+  "roof-shed": "Roof Sheds",
+  "aluminium-windows": "Sliding & Aluminium Windows",
+  "glass-work": "Glass Work",
+  "glass-railing": "Glass Railings",
+  fabrication: "Welding & Fabrication",
+  "metal-railing": "Metal Railings",
+};
+export function displayTitle(title: string) {
+  return DISPLAY[slugify(title)] || title;
+}

@@ -63,6 +63,12 @@ const WA_QUOTE_TEXT = "Hello Classic Steel, I would like a quote.";
 const WA_QUOTE = WA + "?text=" + encodeURIComponent(WA_QUOTE_TEXT);
 const MAPS = "https://maps.app.goo.gl/AAHkDogEJLhGy6aZ8";
 const MAP_EMBED = "https://www.google.com/maps?q=Panzorconi%2C%20Cuncolim%2C%20Goa%20403703&output=embed";
+function mapEmbedFor(data: any) {
+  const g = data?.geo;
+  return g && isFinite(g.lat) && isFinite(g.lng) ? `https://www.google.com/maps?q=${g.lat},${g.lng}&z=17&output=embed` : MAP_EMBED;
+}
+// "Mon-Sat 09:00-19:00; Sun closed" -> "Mon-Sat 09:00-19:00, Sun closed"
+const showHours = (h: any) => String(h || "").replace(/\s*;\s*/g, ", ");
 const LOCATION = "Panzorconi, Cuncolim, Goa – 403703";
 const FALLBACK = ["/og.webp"];
 function formatPhone(p: string) {
@@ -344,6 +350,9 @@ function Nav({ page = "home" }: { page?: string }) {
           ))}
           <a href={WA_QUOTE} target="_blank" rel="noreferrer" onClick={() => trackClick("whatsapp_nav")}>
             WHATSAPP US <ArrowRight size={14} />
+          </a>
+          <a href={`tel:+91${PHONES[0]}`} onClick={() => trackClick("call_click")}>
+            CALL {formatPhone(PHONES[0])} <ArrowRight size={14} />
           </a>
         </div>
       )}
@@ -1753,7 +1762,7 @@ function Footer({ data }: { data: any }) {
         </div>
       </div>
       <div className="referenceWrap csFooterMap">
-        <iframe title="Classic Steel location" src={MAP_EMBED} loading="lazy" />
+        <iframe title="Classic Steel location" src={mapEmbedFor(data)} loading="lazy" />
       </div>
       <div className="referenceWrap csFooterBottom">
         <span>
@@ -2159,6 +2168,12 @@ function ContactPage() {
                 <MapPin size={15} /> View on Google Maps <ArrowRight size={13} />
               </a>
             </div>
+            {data.hours && (
+              <div className="upvcContactItem">
+                <span>Opening hours</span>
+                <b>{showHours(data.hours)}</b>
+              </div>
+            )}
             <p className="upvcNote">For the quickest enquiry, WhatsApp a photo of the site and a short description of what you want.</p>
           </div>
           <div className="upvcContactCard">
@@ -2229,7 +2244,7 @@ function ContactPage() {
           </div>
         </section>
         <section className="referenceWrap upvcContactMap">
-          <iframe title="Classic Steel location — Cuncolim, Goa" src={MAP_EMBED} loading="lazy" />
+          <iframe title="Classic Steel location — Cuncolim, Goa" src={mapEmbedFor(data)} loading="lazy" />
         </section>
       </main>
       <Footer data={data} />

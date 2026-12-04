@@ -891,6 +891,11 @@ app.get("/api/public", async (c) => {
     photos: published,
     phone: c.env.PHONE,
     maps: c.env.MAPS_URL,
+    hours: String(c.env.OPENING_HOURS || "").trim(),
+    geo:
+      isFinite(parseFloat(String(c.env.GEO_LAT || ""))) && isFinite(parseFloat(String(c.env.GEO_LNG || "")))
+        ? { lat: parseFloat(String(c.env.GEO_LAT)), lng: parseFloat(String(c.env.GEO_LNG)) }
+        : null,
     testimonials: reviewsData.reviews || [],
     reviewsAggregate: reviewsData.aggregate || null,
     festival,

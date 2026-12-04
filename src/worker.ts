@@ -1,5 +1,21 @@
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import {
+  AREAS,
+  BRAND,
+  LOCALITY,
+  POSTAL,
+  REGION,
+  STREET,
+  TAGLINE,
+  faqsFor,
+  imageAlt,
+  serviceGallery,
+  serviceIntro,
+  serviceMetaDescription,
+  serviceSlug,
+  serviceTitleTag,
+} from "./seo";
 
 type Env = {
   DB: D1Database;
@@ -23,6 +39,9 @@ type Env = {
   INSTAGRAM_CONFIG_ID?: string;
   INSTAGRAM_REDIRECT_URI?: string;
   STORAGE_LIMIT_GB?: string;
+  GEO_LAT?: string;
+  GEO_LNG?: string;
+  OPENING_HOURS?: string;
 };
 const app = new Hono<{ Bindings: Env }>();
 function hostMatchesConfiguredAdmin(c: any) {
@@ -2962,6 +2981,255 @@ app.post("/api/analytics", async (c) => {
     .run();
   if (!seen) setCookie(c, "ip_visitor", "1", { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: 86400 });
   return c.json({ ok: true });
+});
+
+// ---------- Search engine support: server-rendered page content, sitemap and robots ----------
+const escH = (v: any) =>
+  String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
+const phoneShow = (p: string) => (String(p).length === 10 ? `${String(p).slice(0, 5)} ${String(p).slice(5)}` : String(p));
+function siteOrigin(c: any) {
+  const u = new URL(c.req.url);
+  return `${u.protocol}//${u.host.replace(/^www\./, "")}`;
+}
+async function seoData(c: any) {
+  await ensureV3Schema(c);
+  const [s, p, ig] = await Promise.all([
+    c.env.DB.prepare("SELECT * FROM services WHERE active=1 ORDER BY sort_order,id").all(),
+    c.env.DB.prepare("SELECT id,image_url,caption,occasion,category FROM photos WHERE published=1 ORDER BY created_at DESC LIMIT 300")
+      .all()
+      .catch(() => ({ results: [] })),
+    c.env.DB.prepare("SELECT username FROM instagram_integrations WHERE provider='instagram'")
+      .first()
+      .catch(() => null),
+  ]);
+  return { services: (s.results || []) as any[], photos: (p.results || []) as any[], ig: String((ig as any)?.username || "") };
+}
+function absUrl(origin: string, u: string) {
+  return /^https?:\/\//i.test(u) ? u : origin + (u.startsWith("/") ? u : "/" + u);
+}
+function businessLd(c: any, origin: string, services: any[], igUser: string) {
+  const ld: any = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": `${origin}/#business`,
+    name: BRAND,
+    description: `${TAGLINE}: railings, gates & grills, safety doors, roof sheds, aluminium windows, glass work and all types of fabrication in ${LOCALITY}, ${REGION}.`,
+    url: origin + "/",
+    image: origin + "/og.webp",
+    logo: origin + "/logo.svg",
+    telephone:
+      "+91-" +
+      String(c.env.PHONE || "")
+        .replace(/\D/g, "")
+        .slice(-10),
+    priceRange: undefined,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: STREET,
+      addressLocality: LOCALITY,
+      addressRegion: REGION,
+      postalCode: POSTAL,
+      addressCountry: "IN",
+    },
+    areaServed: AREAS.map((a) => ({ "@type": "City", name: a })),
+    hasMap: c.env.MAPS_URL || undefined,
+  };
+  const lat = parseFloat(String(c.env.GEO_LAT || "")),
+    lng = parseFloat(String(c.env.GEO_LNG || ""));
+  if (isFinite(lat) && isFinite(lng)) ld.geo = { "@type": "GeoCoordinates", latitude: lat, longitude: lng };
+  const hours = String(c.env.OPENING_HOURS || "").trim();
+  if (hours) ld.openingHours = hours.split(/\s*;\s*/).filter(Boolean);
+  if (igUser) ld.sameAs = [`https://www.instagram.com/${igUser}/`];
+  if (services.length)
+    ld.hasOfferCatalog = {
+      "@type": "OfferCatalog",
+      name: `${BRAND} services`,
+      itemListElement: services.map((x) => ({
+        "@type": "Offer",
+        itemOffered: { "@type": "Service", name: x.title, url: `${origin}/services/${serviceSlug(x.title)}` },
+      })),
+    };
+  return ld;
+}
+function contactBlock(c: any) {
+  const ph = phoneShow(String(c.env.PHONE || ""));
+  const tel = String(c.env.PHONE || "").replace(/\D/g, "");
+  return `<h2>Visit or contact ${escH(BRAND)}</h2><address>${escH(BRAND)}, ${escH(STREET)}, ${escH(LOCALITY)}, ${escH(REGION)} ${escH(POSTAL)}<br>Phone / WhatsApp: <a href="tel:+91${escH(tel)}">${escH(ph)}</a>${
+    c.env.OPENING_HOURS ? `<br>Hours: ${escH(String(c.env.OPENING_HOURS).replace(/;/g, ", "))}` : ""
+  }${c.env.MAPS_URL ? `<br><a href="${escH(c.env.MAPS_URL)}">View on Google Maps</a>` : ""}</address><p>We serve ${escH(AREAS.join(", "))} and nearby parts of South Goa.</p>`;
+}
+function navHtml() {
+  return `<nav><a href="/">Home</a> | <a href="/#services">Services</a> | <a href="/projects">Projects</a> | <a href="/contact">Contact</a></nav>`;
+}
+type PageInfo = { title: string; description: string; path: string; body: string; ld: any[]; status?: number; noindex?: boolean };
+async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | null> {
+  const origin = siteOrigin(c);
+  const { services, photos, ig } = await seoData(c);
+  const biz = businessLd(c, origin, services, ig);
+  const wrap = (inner: string) =>
+    `<div id="seo-prerender" style="font-family:system-ui,sans-serif;max-width:960px;margin:0 auto;padding:24px;line-height:1.55;color:#1b1f23">${navHtml()}<main>${inner}</main></div>`;
+  const svcList = services
+    .map(
+      (x) =>
+        `<li><a href="/services/${escH(serviceSlug(x.title))}"><b>${escH(x.title)}</b></a>${x.description ? " &mdash; " + escH(x.description) : ""}</li>`,
+    )
+    .join("");
+  if (kind === "home")
+    return {
+      title: `${BRAND} | SS Railing & MS Fabrication, Cuncolim Goa`,
+      description: `${BRAND} in ${LOCALITY}, ${REGION}: SS railings, MS gates & grills, safety doors, roof sheds, aluminium windows and glass work. Call or WhatsApp for a quote.`,
+      path: "/",
+      ld: [biz],
+      body: wrap(
+        `<h1>SS Railing &amp; MS Fabrication in ${escH(LOCALITY)}, ${escH(REGION)}</h1><p>${escH(BRAND)} builds SS railings, MS gates and grills, safety doors, roof sheds, aluminium windows and glass work for homes and businesses across Goa. Every job is custom work, made to suit your space and your needs.</p><h2>Our services</h2><ul>${svcList}</ul>${contactBlock(c)}`,
+      ),
+    };
+  if (kind === "contact")
+    return {
+      title: `Contact | ${BRAND}, Cuncolim Goa`,
+      description: `Call, WhatsApp or send an enquiry to ${BRAND} in ${LOCALITY}, ${REGION} for SS railings, MS gates & grills, safety doors, roof sheds and fabrication.`,
+      path: "/contact",
+      ld: [biz],
+      body: wrap(`<h1>Contact ${escH(BRAND)} in ${escH(LOCALITY)}, ${escH(REGION)}</h1>${contactBlock(c)}`),
+    };
+  if (kind === "projects") {
+    const imgs = photos
+      .slice(0, 24)
+      .map(
+        (x: any, i: number) =>
+          `<img src="${escH(x.image_url)}" alt="${escH(imageAlt(x.category || x.occasion || "Fabrication work", i + 1))}" width="320" loading="lazy">`,
+      )
+      .join("");
+    return {
+      title: `Projects | ${BRAND}, Goa`,
+      description: `Browse completed ${BRAND} railing, gate, grill, door, shed, window and glass work in Goa.`,
+      path: "/projects",
+      ld: [biz],
+      body: wrap(
+        `<h1>Our SS railing, gate and fabrication projects in Goa</h1><p>Real work in different spaces, made by ${escH(BRAND)}.</p>${imgs}<h2>Services</h2><ul>${svcList}</ul>`,
+      ),
+    };
+  }
+  if (kind === "privacy")
+    return {
+      title: `Privacy Policy | ${BRAND}`,
+      description: `How ${BRAND} handles your information.`,
+      path: "/privacy",
+      ld: [],
+      body: wrap(`<h1>Privacy policy</h1><p>How ${escH(BRAND)} handles your information.</p>`),
+    };
+  if (kind === "service") {
+    const svc = services.find((x) => serviceSlug(x.title) === slug);
+    if (!svc) return null;
+    const title = String(svc.title);
+    const imgs = serviceGallery(svc, photos);
+    const phone = phoneShow(String(c.env.PHONE || ""));
+    const faqs = faqsFor(title, phone);
+    const path = `/services/${serviceSlug(title)}`;
+    const ld: any[] = [
+      biz,
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: `${title} in ${LOCALITY}, ${REGION}`,
+        serviceType: title,
+        description: serviceMetaDescription(title, svc.description),
+        url: origin + path,
+        provider: { "@id": `${origin}/#business` },
+        areaServed: AREAS.map((a) => ({ "@type": "City", name: a })),
+        image: imgs.slice(0, 4).map((u) => absUrl(origin, u)),
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: origin + "/" },
+          { "@type": "ListItem", position: 2, name: title, item: origin + path },
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
+    ];
+    return {
+      title: serviceTitleTag(title),
+      description: serviceMetaDescription(title, svc.description),
+      path,
+      ld,
+      body: wrap(
+        `<p><a href="/">Home</a> &rsaquo; ${escH(title)}</p><h1>${escH(title)} in ${escH(LOCALITY)}, ${escH(REGION)}</h1><p>${escH(serviceIntro(title))}</p>${imgs
+          .slice(0, 8)
+          .map((u, i) => `<img src="${escH(u)}" alt="${escH(imageAlt(title, i + 1))}" width="320" loading="lazy">`)
+          .join(
+            "",
+          )}<h2>Frequently asked questions</h2>${faqs.map((f) => `<h3>${escH(f.q)}</h3><p>${escH(f.a)}</p>`).join("")}<p><a href="/contact?service=${encodeURIComponent(title)}">Get a quote for ${escH(title)}</a></p>${contactBlock(c)}<h2>Other services</h2><ul>${svcList}</ul>`,
+      ),
+    };
+  }
+  return null;
+}
+async function servePage(c: any, kind: string, slug = "") {
+  const origin = siteOrigin(c);
+  const shell = async () => {
+    let r = await c.env.ASSETS.fetch(new Request(origin + "/", { headers: { accept: "text/html" } }));
+    if (r.status >= 300 && r.status < 400 && r.headers.get("location"))
+      r = await c.env.ASSETS.fetch(new Request(new URL(r.headers.get("location"), origin).toString()));
+    return r;
+  };
+  try {
+    const page = await buildPage(c, kind, slug);
+    const base = await shell();
+    if (!page)
+      return new Response(base.body, {
+        status: kind === "service" ? 404 : 200,
+        headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" },
+      });
+    let html = await base.text();
+    const canon = origin + (page.path === "/" ? "/" : page.path);
+    const head =
+      `<link rel="canonical" href="${escH(canon)}"/>` +
+      `<meta property="og:type" content="website"/><meta property="og:site_name" content="${escH(BRAND)}"/><meta property="og:url" content="${escH(canon)}"/>` +
+      `<meta property="og:title" content="${escH(page.title)}"/><meta property="og:description" content="${escH(page.description)}"/>` +
+      `<meta property="og:image" content="${escH(origin + "/og.webp")}"/><meta name="twitter:card" content="summary_large_image"/>` +
+      page.ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`).join("");
+    html = html
+      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escH(page.title)}</title>`)
+      .replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${escH(page.description)}"/>`)
+      .replace(/<meta property="og:[^>]*>/gi, "")
+      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, "")
+      .replace("</head>", head + "</head>")
+      .replace('<div id="root"></div>', `<div id="root">${page.body}</div>`);
+    return new Response(html, {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300, s-maxage=300" },
+    });
+  } catch (e: any) {
+    console.error("SEO_PAGE_ERROR", e?.message || e);
+    const r = await shell();
+    return new Response(r.body, { status: r.status, headers: r.headers });
+  }
+}
+app.get("/", (c) => servePage(c, "home"));
+app.get("/contact", (c) => servePage(c, "contact"));
+app.get("/projects", (c) => servePage(c, "projects"));
+app.get("/gallery", (c) => servePage(c, "projects"));
+app.get("/privacy", (c) => servePage(c, "privacy"));
+app.get("/services/:slug", (c) => servePage(c, "service", String(c.req.param("slug") || "").toLowerCase()));
+app.get("/robots.txt", (c) =>
+  c.text(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${siteOrigin(c)}/sitemap.xml\n`, 200, {
+    "cache-control": "public, max-age=3600",
+  }),
+);
+app.get("/sitemap.xml", async (c) => {
+  const origin = siteOrigin(c);
+  const { services } = await seoData(c).catch(() => ({ services: [] as any[] }));
+  const urls = ["/", "/projects", "/contact", ...services.map((x: any) => `/services/${serviceSlug(x.title)}`)];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map((u) => `  <url><loc>${escH(origin + u)}</loc></url>`)
+    .join("\n")}\n</urlset>\n`;
+  return c.body(xml, 200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" });
 });
 app.all("*", (c) => c.env.ASSETS?.fetch(c.req.raw) || c.notFound());
 export default {

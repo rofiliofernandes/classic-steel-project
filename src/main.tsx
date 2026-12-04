@@ -48,10 +48,12 @@ import {
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./style.css";
+import { AREAS, faqsFor, imageAlt, serviceGallery, serviceIntro, serviceMetaDescription, serviceSlug, serviceTitleTag } from "./seo";
 gsap.registerPlugin(ScrollTrigger);
 
 const BRAND = "Classic Steel";
 const PHONES = ["8449243465"];
+const STREET_LINE = "Panzorconi, Cuncolim, Goa 403703";
 const WA = "https://wa.me/918449243465";
 const WA_QUOTE_TEXT = "Hello Classic Steel, I would like a quote.";
 const WA_QUOTE = WA + "?text=" + encodeURIComponent(WA_QUOTE_TEXT);
@@ -611,9 +613,9 @@ function ImageGrid({ photos, limit = 15 }: { photos: any[]; limit?: number }) {
 function HeroCopy() {
   return (
     <div className="heroCenter">
-      <small>SS RAILING &amp; MS FABRICATION</small>
+      <small>SS RAILING &amp; MS FABRICATION · CUNCOLIM, GOA</small>
       <h1>
-        Your vision, <i>our work.</i>
+        <span className="srOnly">SS Railing &amp; MS Fabrication in Cuncolim, Goa: </span>Your vision, <i>our work.</i>
       </h1>
       <p className="heroLead">
         SS railings, MS gates &amp; grills, safety doors, roof sheds, aluminium windows and glass work — strong structure, beautiful design.
@@ -1246,7 +1248,7 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
             <img
               key={src + k}
               src={src}
-              alt={k === i ? s.title : ""}
+              alt={imageAlt(s.title, k + 1)}
               loading={k === 0 ? "lazy" : "lazy"}
               className={k === i ? "active" : ""}
             />
@@ -1282,7 +1284,11 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
         )}
       </div>
       <div>
-        <h3>{s.title}</h3>
+        <h3>
+          <a href={`/services/${serviceSlug(s.title)}`} className="serviceTitleLink">
+            {s.title}
+          </a>
+        </h3>
         <p>{s.description}</p>
         <div className="serviceBtns">
           <a className="referenceButton dark serviceBtn" href={`/contact?service=${encodeURIComponent(s.title)}`}>
@@ -6805,11 +6811,114 @@ function PrivacyPage() {
     </>
   );
 }
+function ServicePage({ slug }: { slug: string }) {
+  const data = usePublicData();
+  const list = (data.services || []) as any[];
+  const s = list.find((x: any) => serviceSlug(x.title) === slug);
+  const title = String(s?.title || "Service");
+  useDocumentMeta(
+    s ? serviceTitleTag(title) : `${BRAND} | SS Railing & MS Fabrication, Cuncolim Goa`,
+    s
+      ? serviceMetaDescription(title, s.description)
+      : "SS railings, MS gates & grills, safety doors, roof sheds, aluminium windows and glass work in Goa.",
+  );
+  const slides = s ? serviceGallery(s, data.photos || []) : [];
+  const [view, setView] = useState<number | null>(null);
+  const phone = formatPhone(String(data.phone || PHONES[0]));
+  const others = list.filter((x: any) => serviceSlug(x.title) !== slug);
+  return (
+    <>
+      <Nav page="services" />
+      <main className="servicePage">
+        {!data.loaded ? (
+          <div className="serviceLoading" />
+        ) : !s ? (
+          <section className="galleryPageHead">
+            <h1>Service not found</h1>
+            <p>
+              <a href="/#services">See all our services</a>
+            </p>
+          </section>
+        ) : (
+          <>
+            <section className="galleryPageHead">
+              <p className="serviceCrumb">
+                <a href="/">Home</a> &rsaquo; {title}
+              </p>
+              <h1>{title} in Cuncolim, Goa</h1>
+              <p>{serviceIntro(title)}</p>
+              <div className="serviceActions">
+                <a
+                  className="referenceButton dark"
+                  href={`/contact?service=${encodeURIComponent(title)}`}
+                  onClick={() => trackClick("quote_service_page")}
+                >
+                  GET A QUOTE <ArrowRight size={13} />
+                </a>
+                <a
+                  className="referenceButton ghost dark"
+                  href={WA_QUOTE}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackClick("whatsapp_service_page")}
+                >
+                  WHATSAPP US
+                </a>
+              </div>
+            </section>
+            {slides.length > 0 && (
+              <section className="serviceGallery">
+                <p className="serviceGalleryHint">Tap a photo to expand and zoom.</p>
+                <div className="servicePhotoGrid">
+                  {slides.map((src, k) => (
+                    <button type="button" key={src + k} onClick={() => setView(k)} aria-label={`Open photo ${k + 1}`}>
+                      <img src={src} alt={imageAlt(title, k + 1)} loading={k < 3 ? "eager" : "lazy"} />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            <section className="serviceInfoBlock">
+              <h2>Areas we serve</h2>
+              <p>
+                {AREAS.join(", ")} and nearby parts of South Goa. Workshop: {STREET_LINE}.
+              </p>
+              <h2>Frequently asked questions</h2>
+              <div className="serviceFaq">
+                {faqsFor(title, phone).map((f) => (
+                  <details key={f.q}>
+                    <summary>{f.q}</summary>
+                    <p>{f.a}</p>
+                  </details>
+                ))}
+              </div>
+              {others.length > 0 && (
+                <>
+                  <h2>Other services</h2>
+                  <p className="serviceOthers">
+                    {others.map((x: any) => (
+                      <a key={x.id} href={`/services/${serviceSlug(x.title)}`}>
+                        {x.title}
+                      </a>
+                    ))}
+                  </p>
+                </>
+              )}
+            </section>
+            {view !== null && <ServiceViewer title={title} images={slides} start={view} onClose={() => setView(null)} />}
+          </>
+        )}
+      </main>
+      <Footer data={data} />
+    </>
+  );
+}
 function PublicRoutes() {
   const p = location.pathname.replace(/\/+$/, "") || "/";
   if (p === "/projects" || p === "/gallery") return <Gallery />;
   if (p === "/contact") return <ContactPage />;
   if (p === "/privacy") return <PrivacyPage />;
+  if (p.startsWith("/services/")) return <ServicePage slug={decodeURIComponent(p.slice("/services/".length)).toLowerCase()} />;
   return <Home />;
 }
 function App() {

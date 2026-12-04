@@ -8302,3 +8302,119 @@ html:not([data-theme="dark"]) .youtubeGallery .referenceVisit {
   letter-spacing: 0.02em;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
+
+/* Service pages and SEO helpers */
+.srOnly {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.serviceTitleLink {
+  color: inherit;
+  text-decoration: none;
+}
+.serviceTitleLink:hover {
+  text-decoration: underline;
+}
+.servicePage {
+  min-height: 60vh;
+  padding-bottom: 40px;
+}
+.servicePage .galleryPageHead {
+  text-align: left;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.serviceCrumb {
+  font-size: 13px;
+  opacity: 0.75;
+  margin: 0 0 8px;
+}
+.serviceCrumb a {
+  color: inherit;
+}
+.serviceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+.referenceButton.ghost.dark {
+  color: #16202a;
+  border-color: #16202a66;
+  background: transparent;
+}
+.serviceGallery,
+.serviceInfoBlock {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+.serviceGalleryHint {
+  font-size: 13px;
+  opacity: 0.7;
+  margin: 0 0 10px;
+}
+.servicePhotoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.servicePhotoGrid button {
+  padding: 0;
+  border: 0;
+  background: #0001;
+  cursor: zoom-in;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.servicePhotoGrid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s;
+}
+.servicePhotoGrid button:hover img {
+  transform: scale(1.04);
+}
+.serviceInfoBlock h2 {
+  font-family: Georgia, serif;
+  font-size: 24px;
+  margin: 32px 0 10px;
+}
+.serviceFaq details {
+  border-bottom: 1px solid #0002;
+  padding: 12px 0;
+}
+.serviceFaq summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.serviceFaq p {
+  margin: 8px 0 0;
+  opacity: 0.85;
+}
+.serviceOthers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.serviceOthers a {
+  padding: 8px 14px;
+  border: 1px solid #0003;
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 14px;
+}
+[data-theme="dark"] .servicePhotoGrid button {
+  background: #fff1;
+}

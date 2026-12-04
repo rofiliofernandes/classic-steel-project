@@ -9,6 +9,7 @@ import {
   STREET,
   TAGLINE,
   displayTitle,
+  prettyHours,
   serviceAlt,
   serviceCopy,
   serviceGallery,
@@ -3015,7 +3016,7 @@ function absUrl(origin: string, u: string) {
 function businessLd(c: any, origin: string, services: any[], igUser: string) {
   const ld: any = {
     "@context": "https://schema.org",
-    "@type": "LocalBusiness",
+    "@type": ["LocalBusiness", "HomeAndConstructionBusiness"],
     "@id": `${origin}/#business`,
     name: BRAND,
     description: `${TAGLINE}: railings, gates & grills, safety doors, roof sheds, aluminium windows, glass work and all types of fabrication in ${LOCALITY}, ${REGION}.`,
@@ -3060,7 +3061,7 @@ function contactBlock(c: any) {
   const ph = phoneShow(String(c.env.PHONE || ""));
   const tel = String(c.env.PHONE || "").replace(/\D/g, "");
   return `<h2>Visit or contact ${escH(BRAND)}</h2><address>${escH(BRAND)}, ${escH(STREET)}, ${escH(LOCALITY)}, ${escH(REGION)} ${escH(POSTAL)}<br>Phone: <a href="tel:+91${escH(tel)}">${escH(ph)}</a><br>WhatsApp: <a href="https://wa.me/91${escH(tel)}">Chat with us on WhatsApp</a>${
-    c.env.OPENING_HOURS ? `<br>Hours: ${escH(String(c.env.OPENING_HOURS).replace(/;/g, ", "))}` : ""
+    c.env.OPENING_HOURS ? `<br>Hours: ${escH(prettyHours(c.env.OPENING_HOURS))}` : ""
   }${c.env.MAPS_URL ? `<br><a href="${escH(c.env.MAPS_URL)}">View on Google Maps</a>` : ""}</address><iframe title="${escH(BRAND)} location, ${escH(LOCALITY)}, ${escH(REGION)}" src="https://www.google.com/maps?q=${encodeURIComponent(`${STREET}, ${LOCALITY}, ${REGION} ${POSTAL}`)}&amp;output=embed" width="100%" height="260" style="border:0" loading="lazy"></iframe><p>We serve ${escH(AREAS.join(", "))} and nearby parts of South Goa.</p>`;
 }
 function navHtml() {

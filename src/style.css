@@ -8425,3 +8425,9 @@ html:not([data-theme="dark"]) .youtubeGallery .referenceVisit {
   gap: 10px;
   margin: 4px 0 18px;
 }
+
+.csFooterHours {
+  margin: 6px 0 10px;
+  font-size: 14px;
+  opacity: 0.85;
+}

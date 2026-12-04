@@ -49,7 +49,7 @@ const PLACES = `${LOCALITY}, ${REGION}`;
 type Copy = { h1: string; short: string; intro: string; trade: string; alt: string; faqs: { q: string; a: string }[] };
 const priceFaq = (what: string) => ({
   q: `How much does ${what} cost?`,
-  a: `The price depends on the size, design and material. Send your measurements and a photo on WhatsApp and we will give you a quote.`,
+  a: `The price depends on the size, design and material, and steel rates change, so we quote every job separately. Send your measurements and a photo on WhatsApp and we will give you a quote.`,
 });
 // Written in the words customers use. Keyed by the service's slug; any other service gets generic copy below.
 const COPY: Record<string, Omit<Copy, "faqs"> & { faqs: { q: string; a: string }[] }> = {
@@ -219,4 +219,44 @@ const DISPLAY: Record<string, string> = {
 };
 export function displayTitle(title: string) {
   return DISPLAY[slugify(title)] || title;
+}
+
+// "Mo-Su 07:00-20:00; Sa 09:00-13:00" -> "Every day, 7:00 am to 8:00 pm; Saturday, 9:00 am to 1:00 pm"
+const DAY_NAMES: Record<string, string> = {
+  mo: "Monday",
+  tu: "Tuesday",
+  we: "Wednesday",
+  th: "Thursday",
+  fr: "Friday",
+  sa: "Saturday",
+  su: "Sunday",
+};
+const DAY_ORDER = ["mo", "tu", "we", "th", "fr", "sa", "su"];
+function clock(t: string) {
+  const [h, m] = t.split(":").map((x) => parseInt(x, 10));
+  if (!isFinite(h)) return t;
+  const ap = h >= 12 ? "pm" : "am";
+  return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${ap}`;
+}
+export function prettyHours(raw: any): string {
+  return String(raw || "")
+    .split(/\s*;\s*/)
+    .map((seg) => {
+      const m = seg.trim().match(/^([A-Za-z,\-\s]+?)\s+(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/);
+      if (!m) return seg.trim();
+      const days = m[1].replace(/\s/g, "").toLowerCase();
+      let label = "";
+      const range = days.match(/^([a-z]{2})-([a-z]{2})$/);
+      if (range && DAY_NAMES[range[1]] && DAY_NAMES[range[2]]) {
+        label = range[1] === "mo" && range[2] === "su" ? "Every day" : `${DAY_NAMES[range[1]]} to ${DAY_NAMES[range[2]]}`;
+      } else
+        label = days
+          .split(",")
+          .filter((d) => DAY_ORDER.includes(d))
+          .map((d) => DAY_NAMES[d])
+          .join(", ");
+      return `${label || m[1]}, ${clock(m[2])} to ${clock(m[3])}`;
+    })
+    .filter(Boolean)
+    .join("; ");
 }

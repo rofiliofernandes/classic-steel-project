@@ -33,6 +33,7 @@ INSTAGRAM_GRAPH_VERSION = "v24.0"
 RESEND_FROM_EMAIL = "Classic Steel <no-reply@classicsteelfabrication.in>"
 INSTAGRAM_APP_ID = "29282313471432868"
 INSTAGRAM_CONFIG_ID = "1458056229804690"
+OPENING_HOURS = "Mo-Su 07:00-20:00"
 
 [triggers]
 # Twice a day: sync Instagram photos/videos and download any queued videos.

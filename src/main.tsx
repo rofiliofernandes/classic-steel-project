@@ -48,7 +48,17 @@ import {
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./style.css";
-import { AREAS, displayTitle, serviceAlt, serviceCopy, serviceGallery, serviceMetaDescription, serviceSlug, serviceTitleTag } from "./seo";
+import {
+  AREAS,
+  displayTitle,
+  prettyHours,
+  serviceAlt,
+  serviceCopy,
+  serviceGallery,
+  serviceMetaDescription,
+  serviceSlug,
+  serviceTitleTag,
+} from "./seo";
 gsap.registerPlugin(ScrollTrigger);
 
 const BRAND = "Classic Steel";
@@ -67,8 +77,7 @@ function mapEmbedFor(data: any) {
   const g = data?.geo;
   return g && isFinite(g.lat) && isFinite(g.lng) ? `https://www.google.com/maps?q=${g.lat},${g.lng}&z=17&output=embed` : MAP_EMBED;
 }
-// "Mon-Sat 09:00-19:00; Sun closed" -> "Mon-Sat 09:00-19:00, Sun closed"
-const showHours = (h: any) => String(h || "").replace(/\s*;\s*/g, ", ");
+const showHours = (h: any) => prettyHours(h);
 const LOCATION = "Panzorconi, Cuncolim, Goa – 403703";
 const FALLBACK = ["/og.webp"];
 function formatPhone(p: string) {
@@ -1756,6 +1765,7 @@ function Footer({ data }: { data: any }) {
             <MapPin size={16} />
             <span>{LOCATION}</span>
           </p>
+          {data?.hours && <p className="csFooterHours">Open: {showHours(data.hours)}</p>}
           <a className="csFooterLink" href={MAPS} target="_blank" rel="noreferrer">
             Open in Google Maps <ArrowRight size={14} />
           </a>

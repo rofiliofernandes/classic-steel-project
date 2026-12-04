@@ -8,10 +8,9 @@ import {
   REGION,
   STREET,
   TAGLINE,
-  faqsFor,
-  imageAlt,
+  serviceAlt,
+  serviceCopy,
   serviceGallery,
-  serviceIntro,
   serviceMetaDescription,
   serviceSlug,
   serviceTitleTag,
@@ -3076,12 +3075,12 @@ async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | nu
     .join("");
   if (kind === "home")
     return {
-      title: `${BRAND} | SS Railing & MS Fabrication, Cuncolim Goa`,
-      description: `${BRAND} in ${LOCALITY}, ${REGION}: SS railings, MS gates & grills, safety doors, roof sheds, aluminium windows and glass work. Call or WhatsApp for a quote.`,
+      title: `${BRAND} | Steel Railing, Gate & Grill Work in ${LOCALITY}, ${REGION}`,
+      description: `${BRAND} in ${LOCALITY}, ${REGION}: steel railings for stairs and balconies, main gates, window grills, safety doors, roof sheds, windows and glass work. Call or WhatsApp for a quote.`,
       path: "/",
       ld: [biz],
       body: wrap(
-        `<h1>SS Railing &amp; MS Fabrication in ${escH(LOCALITY)}, ${escH(REGION)}</h1><p>${escH(BRAND)} builds SS railings, MS gates and grills, safety doors, roof sheds, aluminium windows and glass work for homes and businesses across Goa. Every job is custom work, made to suit your space and your needs.</p><h2>Our services</h2><ul>${svcList}</ul>${contactBlock(c)}`,
+        `<h1>Steel Railing, Gate &amp; Grill Work in ${escH(LOCALITY)}, ${escH(REGION)}</h1><p>${escH(BRAND)} (SS railing &amp; MS fabrication) makes steel railings for stairs and balconies, main gates, window grills, safety doors, roof sheds, windows and glass work for homes and businesses across Goa. Looking for a welder or fabrication work near ${escH(AREAS.join(", "))}? Every job is custom work, made to suit your space and your needs.</p><h2>Our services</h2><ul>${svcList}</ul>${contactBlock(c)}`,
       ),
     };
   if (kind === "contact")
@@ -3097,7 +3096,7 @@ async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | nu
       .slice(0, 24)
       .map(
         (x: any, i: number) =>
-          `<img src="${escH(x.image_url)}" alt="${escH(imageAlt(x.category || x.occasion || "Fabrication work", i + 1))}" width="320" loading="lazy">`,
+          `<img src="${escH(x.image_url)}" alt="${escH(serviceAlt(x.category || x.occasion || "Fabrication work", i + 1))}" width="320" loading="lazy">`,
       )
       .join("");
     return {
@@ -3124,14 +3123,15 @@ async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | nu
     const title = String(svc.title);
     const imgs = serviceGallery(svc, photos);
     const phone = phoneShow(String(c.env.PHONE || ""));
-    const faqs = faqsFor(title, phone);
+    const copy = serviceCopy(title, phone);
+    const faqs = copy.faqs;
     const path = `/services/${serviceSlug(title)}`;
     const ld: any[] = [
       biz,
       {
         "@context": "https://schema.org",
         "@type": "Service",
-        name: `${title} in ${LOCALITY}, ${REGION}`,
+        name: copy.h1,
         serviceType: title,
         description: serviceMetaDescription(title, svc.description),
         url: origin + path,
@@ -3159,9 +3159,9 @@ async function buildPage(c: any, kind: string, slug = ""): Promise<PageInfo | nu
       path,
       ld,
       body: wrap(
-        `<p><a href="/">Home</a> &rsaquo; ${escH(title)}</p><h1>${escH(title)} in ${escH(LOCALITY)}, ${escH(REGION)}</h1><p>${escH(serviceIntro(title))}</p>${imgs
+        `<p><a href="/">Home</a> &rsaquo; ${escH(title)}</p><h1>${escH(copy.h1)}</h1><p>${escH(copy.intro)}</p><p>${escH(copy.trade)}</p>${imgs
           .slice(0, 8)
-          .map((u, i) => `<img src="${escH(u)}" alt="${escH(imageAlt(title, i + 1))}" width="320" loading="lazy">`)
+          .map((u, i) => `<img src="${escH(u)}" alt="${escH(serviceAlt(title, i + 1))}" width="320" loading="lazy">`)
           .join(
             "",
           )}<h2>Frequently asked questions</h2>${faqs.map((f) => `<h3>${escH(f.q)}</h3><p>${escH(f.a)}</p>`).join("")}<p><a href="/contact?service=${encodeURIComponent(title)}">Get a quote for ${escH(title)}</a></p>${contactBlock(c)}<h2>Other services</h2><ul>${svcList}</ul>`,

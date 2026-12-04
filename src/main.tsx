@@ -48,7 +48,7 @@ import {
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./style.css";
-import { AREAS, faqsFor, imageAlt, serviceGallery, serviceIntro, serviceMetaDescription, serviceSlug, serviceTitleTag } from "./seo";
+import { AREAS, serviceAlt, serviceCopy, serviceGallery, serviceMetaDescription, serviceSlug, serviceTitleTag } from "./seo";
 gsap.registerPlugin(ScrollTrigger);
 
 const BRAND = "Classic Steel";
@@ -615,7 +615,7 @@ function HeroCopy() {
     <div className="heroCenter">
       <small>SS RAILING &amp; MS FABRICATION · CUNCOLIM, GOA</small>
       <h1>
-        <span className="srOnly">SS Railing &amp; MS Fabrication in Cuncolim, Goa: </span>Your vision, <i>our work.</i>
+        <span className="srOnly">Steel railing, gate and grill work in Cuncolim, Goa: </span>Your vision, <i>our work.</i>
       </h1>
       <p className="heroLead">
         SS railings, MS gates &amp; grills, safety doors, roof sheds, aluminium windows and glass work — strong structure, beautiful design.
@@ -1248,7 +1248,7 @@ function ServiceCard({ s, photos, offset }: { s: any; photos: any[]; offset: num
             <img
               key={src + k}
               src={src}
-              alt={imageAlt(s.title, k + 1)}
+              alt={serviceAlt(s.title, k + 1)}
               loading={k === 0 ? "lazy" : "lazy"}
               className={k === i ? "active" : ""}
             />
@@ -1771,8 +1771,8 @@ function Footer({ data }: { data: any }) {
 function Home() {
   const data = usePublicData();
   useDocumentMeta(
-    "Classic Steel | SS Railing & MS Fabrication in Cuncolim, Goa",
-    "Classic Steel — SS railings, MS gates & grills, safety doors, roof sheds, aluminium windows, glass work and all types of fabrication in Cuncolim, Goa.",
+    "Classic Steel | Steel Railing, Gate & Grill Work in Cuncolim, Goa",
+    "Classic Steel in Cuncolim, Goa: steel railings for stairs and balconies, main gates, window grills, safety doors, roof sheds, windows and glass work. Call or WhatsApp for a quote.",
   );
   return (
     <>
@@ -6825,6 +6825,7 @@ function ServicePage({ slug }: { slug: string }) {
   const slides = s ? serviceGallery(s, data.photos || []) : [];
   const [view, setView] = useState<number | null>(null);
   const phone = formatPhone(String(data.phone || PHONES[0]));
+  const copy = serviceCopy(title, phone);
   const others = list.filter((x: any) => serviceSlug(x.title) !== slug);
   return (
     <>
@@ -6845,8 +6846,9 @@ function ServicePage({ slug }: { slug: string }) {
               <p className="serviceCrumb">
                 <a href="/">Home</a> &rsaquo; {title}
               </p>
-              <h1>{title} in Cuncolim, Goa</h1>
-              <p>{serviceIntro(title)}</p>
+              <h1>{copy.h1}</h1>
+              <p>{copy.intro}</p>
+              <p>{copy.trade}</p>
               <div className="serviceActions">
                 <a
                   className="referenceButton dark"
@@ -6872,7 +6874,7 @@ function ServicePage({ slug }: { slug: string }) {
                 <div className="servicePhotoGrid">
                   {slides.map((src, k) => (
                     <button type="button" key={src + k} onClick={() => setView(k)} aria-label={`Open photo ${k + 1}`}>
-                      <img src={src} alt={imageAlt(title, k + 1)} loading={k < 3 ? "eager" : "lazy"} />
+                      <img src={src} alt={serviceAlt(title, k + 1)} loading={k < 3 ? "eager" : "lazy"} />
                     </button>
                   ))}
                 </div>
@@ -6885,7 +6887,7 @@ function ServicePage({ slug }: { slug: string }) {
               </p>
               <h2>Frequently asked questions</h2>
               <div className="serviceFaq">
-                {faqsFor(title, phone).map((f) => (
+                {copy.faqs.map((f) => (
                   <details key={f.q}>
                     <summary>{f.q}</summary>
                     <p>{f.a}</p>
